@@ -84,6 +84,28 @@ COUPONS = {
 # Export jobs move through: pending -> confirmed (paid) -> downloaded.
 EXPORT_JOBS = {}
 
+# Location shares: the owner grants another account read (or read/write) access.
+# expires_at is a unix timestamp, or None for a share that never expires.
+SHARES = {
+    201: {
+        "id": 201,
+        "location_id": 101,
+        "owner_id": 1,
+        "grantee_id": 2,
+        "can_edit": False,
+        "expires_at": None,
+    },
+}
+
+# API keys: key -> {"user_id": int, "scope": "read" | "write"}
+API_KEYS = {}
+
+# Team invites: token -> {"email": str, "role": str, "used": bool}
+INVITES = {}
+
+# Saved-location ceiling per plan, counted across the whole account.
+PLAN_LOCATION_LIMITS = {"free": 10, "pro": 1000}
+
 # Per-endpoint request ceilings, enforced by webapp.rate_limit.
 RATE_LIMITS = {
     "geocode": 60,
@@ -101,6 +123,10 @@ def hash_password(password):
 
 def new_session_id():
     return uuid.uuid4().hex
+
+
+def new_api_key(user_id):
+    return "ak_%d_%d" % (user_id, len(API_KEYS) + 1)
 
 
 def new_job_id():

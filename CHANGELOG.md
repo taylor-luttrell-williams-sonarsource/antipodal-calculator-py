@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Added `antipodal/webapp/sharing_routes.py`: location sharing, API keys, team
+  invites, credit transfers, bulk import, and a webhook test endpoint.
+- Seeded 16 more logic-level security flaws across broken access control and
+  business logic for the SonarQube Hunter Agent to find. These are not labelled
+  inline.
+- Extended the authorization matrix in `README.md` with the new endpoints.
+
 ## 0.3.0
 
 - Added the `antipodal/webapp/` Flask API: accounts, roles, saved locations,

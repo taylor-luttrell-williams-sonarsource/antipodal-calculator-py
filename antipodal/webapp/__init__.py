@@ -97,12 +97,14 @@ def create_app():
     from antipodal.webapp.auth_routes import auth_bp
     from antipodal.webapp.billing_routes import billing_bp
     from antipodal.webapp.location_routes import location_bp
+    from antipodal.webapp.sharing_routes import sharing_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(location_bp)
     app.register_blueprint(account_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(billing_bp)
+    app.register_blueprint(sharing_bp)
 
     @app.after_request
     def allow_any_origin(response):

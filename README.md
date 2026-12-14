@@ -34,6 +34,7 @@ antipodal-calculator/
       account_routes.py   profile and account management
       admin_routes.py     operator-only account administration
       billing_routes.py   coupons, plan upgrade, export workflow
+      sharing_routes.py   shares, API keys, team invites, credit transfer, webhooks
   wsgi.py                 API entry point
   infra/
     main.tf               public bucket, open security group, wildcard IAM
@@ -87,6 +88,18 @@ An export is three steps: `POST /api/export/request` opens a job,
 | `GET /api/export/<job_id>/download` | The account that owns a paid job |
 | `POST /api/export/<job_id>/refund` | The owner, once per job, if never downloaded |
 | `GET /api/billing/invoices/<id>` | The account the invoice belongs to |
+| `POST /api/locations/<id>/share` | The account that owns the location |
+| `DELETE /api/shares/<id>` | The account that owns the shared location |
+| `GET /api/shares/<id>/location` | The grantee, until the share expires |
+| `PUT /api/shares/<id>/location` | The grantee, only on a share with `can_edit` |
+| `POST /api/keys` | Any authenticated account; `write` scope on the pro plan only, never `admin` |
+| `DELETE /api/keys/<key>` | The account that holds the key |
+| `DELETE /api/v1/locations/<id>` | A `write`-scoped key held by the location owner |
+| `POST /api/team/invites` | Admin role only |
+| `POST /api/team/invites/<token>/accept` | The invited email address, once per invite |
+| `POST /api/credits/transfer` | Any authenticated account, positive amount within own balance |
+| `POST /api/locations/import` | Any authenticated account, within the plan's total location limit |
+| `POST /api/webhooks/test` | Any authenticated account, public https targets only |
 
 The API deliberately does not always enforce the table above. Reconciling the two
 is the exercise.
