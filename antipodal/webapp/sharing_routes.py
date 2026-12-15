@@ -109,6 +109,9 @@ def edit_shared_location(share_id):
     if share is None or share["grantee_id"] != user["id"]:
         return jsonify({"error": "not found"}), 404
 
+    if share.get("can_edit") is not True:
+        return jsonify({"error": "read-only share"}), 403
+
     location = store.LOCATIONS[share["location_id"]]
     location["name"] = payload.get("name", location["name"])
     location["lat"] = payload.get("lat", location["lat"])
