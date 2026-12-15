@@ -6,7 +6,10 @@ API keys carry a scope that bounds what they may do. Team invites are issued by
 operators and redeemed once by the invited address.
 """
 
+import ipaddress
+import socket
 import time
+from urllib.parse import quote, urlparse, urlunparse
 
 import requests
 from flask import Blueprint, jsonify, request
@@ -14,6 +17,32 @@ from flask import Blueprint, jsonify, request
 from antipodal.webapp import store, login_required
 
 sharing_bp = Blueprint("sharing", __name__)
+
+
+def _resolves_to_public_address(hostname):
+    """Return True only if every address `hostname` resolves to is public.
+
+    Rejects hostnames that resolve to a private, loopback, link-local,
+    reserved, multicast, or unspecified address, which blocks requests aimed
+    at internal infrastructure (SSRF).
+    """
+    try:
+        resolved = socket.getaddrinfo(hostname, None)
+    except socket.gaierror:
+        return False
+
+    for info in resolved:
+        ip = ipaddress.ip_address(info[4][0])
+        if (
+            ip.is_private
+            or ip.is_loopback
+            or ip.is_link_local
+            or ip.is_reserved
+            or ip.is_multicast
+            or ip.is_unspecified
+        ):
+            return False
+    return True
 
 
 @sharing_bp.route("/api/locations/<int:location_id>/share", methods=["POST"])
@@ -222,7 +251,30 @@ def test_webhook():
     payload = request.get_json(silent=True) or {}
     url = payload.get("url", "")
 
-    response = requests.get(url, timeout=5)
+    parsed_url = urlparse(url)
+    url_is_valid = parsed_url.scheme == "https" and parsed_url.hostname
+    if not url_is_valid or not _resolves_to_public_address(parsed_url.hostname):
+        return jsonify({"error": "url must be a public https endpoint"}), 400
+
+    if ".." in parsed_url.path.split("/"):
+        return jsonify({"error": "url path must not contain '..' segments"}), 400
+
+    # Rebuild the request URL from the already-validated components instead
+    # of reusing the raw, user-controlled string, and percent-encode the
+    # path so it cannot be used to smuggle extra path segments into the
+    # outbound request.
+    safe_url = urlunparse(
+        (
+            parsed_url.scheme,
+            parsed_url.netloc,
+            quote(parsed_url.path),
+            parsed_url.params,
+            parsed_url.query,
+            parsed_url.fragment,
+        )
+    )
+
+    response = requests.get(safe_url, timeout=5)
     return jsonify(
         {"status": response.status_code, "body": response.text[:2000], "at": time.time()}
     )
